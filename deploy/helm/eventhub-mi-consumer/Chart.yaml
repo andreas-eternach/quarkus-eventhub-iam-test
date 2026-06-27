@@ -1,0 +1,6 @@
+apiVersion: v2
+name: eventhub-mi-consumer
+description: Quarkus CLI consumer for Azure Event Hubs Kafka endpoint using managed identity
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

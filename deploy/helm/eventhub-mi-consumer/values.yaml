@@ -1,0 +1,39 @@
+image:
+  repository: eventhub-mi-consumer
+  tag: latest
+  pullPolicy: IfNotPresent
+
+job:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 3600
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+workloadIdentity:
+  enabled: true
+  clientId: ""
+  tenantId: ""
+
+consumer:
+  eventHubName: ""
+  eventHubNamespace: ""
+  consumerGroupId: "$Default"
+  maxMessages: 10
+  pollTimeoutMs: 5000
+  autoOffsetReset: earliest
+  federatedTokenFile: ""
+
+resources:
+  requests:
+    cpu: "100m"
+    memory: "256Mi"
+  limits:
+    cpu: "500m"
+    memory: "512Mi"
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

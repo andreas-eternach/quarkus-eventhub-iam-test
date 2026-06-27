@@ -1,0 +1,63 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "eventhub-mi-consumer.fullname" . }}
+  labels:
+    app.kubernetes.io/name: {{ include "eventhub-mi-consumer.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  backoffLimit: {{ .Values.job.backoffLimit }}
+  ttlSecondsAfterFinished: {{ .Values.job.ttlSecondsAfterFinished }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "eventhub-mi-consumer.name" . }}
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        {{- if .Values.workloadIdentity.enabled }}
+        azure.workload.identity/use: "true"
+        {{- end }}
+    spec:
+      restartPolicy: Never
+      serviceAccountName: {{ include "eventhub-mi-consumer.serviceAccountName" . }}
+      containers:
+        - name: consumer
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - --event-hub-name
+            - {{ required "consumer.eventHubName is required" .Values.consumer.eventHubName | quote }}
+            - --eventhub-namespace
+            - {{ required "consumer.eventHubNamespace is required" .Values.consumer.eventHubNamespace | quote }}
+            - --consumer-group-id
+            - {{ .Values.consumer.consumerGroupId | quote }}
+            - --managed-identity-client-id
+            - {{ required "workloadIdentity.clientId is required" .Values.workloadIdentity.clientId | quote }}
+            - --max-messages
+            - {{ .Values.consumer.maxMessages | quote }}
+            - --poll-timeout-ms
+            - {{ .Values.consumer.pollTimeoutMs | quote }}
+            - --auto-offset-reset
+            - {{ .Values.consumer.autoOffsetReset | quote }}
+            {{- if .Values.consumer.federatedTokenFile }}
+            - --federated-token-file
+            - {{ .Values.consumer.federatedTokenFile | quote }}
+            {{- end }}
+            {{- if .Values.workloadIdentity.tenantId }}
+            - --tenant-id
+            - {{ .Values.workloadIdentity.tenantId | quote }}
+            {{- end }}
+          env:
+            - name: AZURE_CLIENT_ID
+              value: {{ required "workloadIdentity.clientId is required" .Values.workloadIdentity.clientId | quote }}
+            {{- if .Values.workloadIdentity.tenantId }}
+            - name: AZURE_TENANT_ID
+              value: {{ .Values.workloadIdentity.tenantId | quote }}
+            {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      nodeSelector:
+        {{- toYaml .Values.nodeSelector | nindent 8 }}
+      tolerations:
+        {{- toYaml .Values.tolerations | nindent 8 }}
+      affinity:
+        {{- toYaml .Values.affinity | nindent 8 }}
